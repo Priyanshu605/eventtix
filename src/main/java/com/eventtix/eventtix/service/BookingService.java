@@ -1,6 +1,6 @@
 package com.eventtix.eventtix.service;
 
-import com.eventtix.eventtix.dto.BookingRequest;
+import com.eventtix.eventtix.dto.VerifyPaymentRequest;
 import com.eventtix.eventtix.model.Booking;
 import com.eventtix.eventtix.model.Event;
 import com.eventtix.eventtix.model.Seat;
@@ -24,40 +24,49 @@ public class BookingService {
             BookingRepository bookingRepository,
             SeatRepository seatRepository,
             EventRepository eventRepository,
-            SeatLockService seatLockService
-    ) {
+            SeatLockService seatLockService) {
         this.bookingRepository = bookingRepository;
         this.seatRepository = seatRepository;
         this.eventRepository = eventRepository;
         this.seatLockService = seatLockService;
     }
 
-    public Booking confirmBooking(String userEmail, BookingRequest request) {
+    public Booking confirmBooking(String userEmail, VerifyPaymentRequest request, PaymentService paymentService)
+            throws Exception {
         Event event = eventRepository.findById(request.getEventId())
                 .orElseThrow(() -> new IllegalArgumentException("Event not found"));
 
-        // Step 1: verify this user actually holds the lock on EVERY requested seat
+        // Step 1: verify the payment signature - never trust the client's word alone
+        boolean validPayment = paymentService.verifySignature(
+                request.getRazorpayOrderId(),
+                request.getRazorpayPaymentId(),
+                request.getRazorpaySignature());
+
+        if (!validPayment) {
+            throw new IllegalStateException("Payment verification failed");
+        }
+
+        // Step 2: verify this user actually holds the lock on EVERY requested seat
         for (String seatId : request.getSeatIds()) {
             if (!seatLockService.isLockOwnedBy(seatId, userEmail)) {
                 throw new IllegalStateException(
-                        "Seat " + seatId + " is not locked by you (lock may have expired)"
-                );
+                        "Seat " + seatId + " is not locked by you (lock may have expired)");
             }
         }
 
-        // Step 2: mark all seats as BOOKED
+        // Step 3: mark all seats as BOOKED
         List<Seat> seats = seatRepository.findAllById(request.getSeatIds());
         for (Seat seat : seats) {
             seat.setStatus(Seat.SeatStatus.BOOKED);
         }
         seatRepository.saveAll(seats);
 
-        // Step 3: release the Redis locks - booking is now permanent in MongoDB
+        // Step 4: release the Redis locks - booking is now permanent in MongoDB
         for (String seatId : request.getSeatIds()) {
             seatLockService.releaseLock(seatId);
         }
 
-        // Step 4: create the booking record
+        // Step 5: create the booking record
         double totalAmount = event.getPrice() * request.getSeatIds().size();
 
         Booking booking = new Booking();
