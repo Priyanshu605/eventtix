@@ -16,10 +16,12 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final SeatRepository seatRepository;
+    private final SeatLockService seatLockService;
 
-    public EventService(EventRepository eventRepository, SeatRepository seatRepository) {
+    public EventService(EventRepository eventRepository, SeatRepository seatRepository, SeatLockService seatLockService) {
         this.eventRepository = eventRepository;
         this.seatRepository = seatRepository;
+        this.seatLockService = seatLockService;
     }
 
     public EventResponse createEvent(CreateEventRequest request) {
@@ -63,8 +65,19 @@ public class EventService {
     }
 
     public List<Seat> getSeatsForEvent(String eventId) {
-        return seatRepository.findByEventId(eventId);
+    List<Seat> seats = seatRepository.findByEventId(eventId);
+
+    for (Seat seat : seats) {
+        if (seat.getStatus() == Seat.SeatStatus.LOCKED
+                && !seatLockService.isCurrentlyLocked(seat.getId())) {
+            // Redis lock expired but MongoDB was never updated - self-heal
+            seat.setStatus(Seat.SeatStatus.AVAILABLE);
+            seatRepository.save(seat);
+        }
     }
+
+    return seats;
+}
 
     private EventResponse toResponse(Event event) {
         long available = seatRepository.countByEventIdAndStatus(event.getId(), Seat.SeatStatus.AVAILABLE);

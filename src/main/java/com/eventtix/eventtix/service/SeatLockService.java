@@ -63,4 +63,8 @@ public class SeatLockService {
     public void releaseLock(String seatId) {
         redisTemplate.delete(lockKey(seatId));
     }
+
+    public boolean isCurrentlyLocked(String seatId) {
+    return redisTemplate.hasKey(lockKey(seatId));
+}
 }
