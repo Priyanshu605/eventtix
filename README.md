@@ -2,8 +2,9 @@
 
 A full-stack event ticketing platform with real-time seat locking, secure payments, and OAuth2 authentication — built to solve the classic "double booking" race condition using Redis.
 
-**Live Demo:** _(add link after deployment)_
-**Frontend Repo:** _(link to eventtix-frontend)_
+**Live Demo:** https://eventtix-frontend.vercel.app
+**Live API:** https://eventtix-gmcf.onrender.com
+**Frontend Repo:** https://github.com/Priyanshu605/eventtix-frontend
 
 ---
 
