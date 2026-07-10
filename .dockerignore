@@ -1,0 +1,7 @@
+target/
+.git/
+.env
+.mvn/wrapper/maven-wrapper.jar
+*.md
+.vscode/
+.DS_Store
