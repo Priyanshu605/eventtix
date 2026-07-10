@@ -1,6 +1,7 @@
 package com.eventtix.eventtix.controller;
 
 import com.eventtix.eventtix.dto.AuthResponse;
+import com.eventtix.eventtix.dto.GoogleLoginRequest;
 import com.eventtix.eventtix.dto.LoginRequest;
 import com.eventtix.eventtix.dto.RegisterRequest;
 import com.eventtix.eventtix.service.AuthService;
@@ -36,6 +37,18 @@ public class AuthController {
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        try {
+            AuthResponse response = authService.googleLogin(request);
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Google login failed");
         }
     }
 }
